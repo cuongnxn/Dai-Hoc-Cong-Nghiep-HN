@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HaUI - Phân Tích & Kế Hoạch Nghiên Cứu Quy Mô Sinh Viên</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+            color: #1e293b; /* Slate 800 */
+        }
+        
+        /* Required Chart Container Styling */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 320px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 360px;
+            }
+        }
+
+        /* Custom interactive styles */
+        .tab-active {
+            border-bottom: 2px solid #0284c7; /* Sky 600 */
+            color: #0369a1; /* Sky 700 */
+            font-weight: 600;
+        }
+        .tab-inactive {
+            color: #64748b; /* Slate 500 */
+        }
+        .tab-inactive:hover {
+            color: #0284c7;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .accordion-content {
+            transition: max-height 0.3s ease-out, opacity 0.3s ease-out;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+        }
+        .accordion-content.expanded {
+            max-height: 500px; /* Arbitrary large number to allow expansion */
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+<!-- Chosen Palette: Slate & Sky Blue - A professional, academic, and clean aesthetic suitable for university data analysis. Backgrounds are soft slate (cool gray), while interactive elements and key data points are highlighted in trustworthy sky blue/indigo tones. -->
+
+<!-- Application Structure Plan: A two-tab Dashboard structure. 
+     1. "Dữ liệu Đào tạo" (Training Data): Displays the quantitative results of the research (student numbers, ratios). This allows stakeholders to immediately grasp the current demographic situation at HaUI. 
+     2. "Kế hoạch Nghiên cứu" (Research Plan): Provides the qualitative methodology and timeline. It answers *how* the data in Tab 1 is/will be collected and validated. 
+     This structure separates the "What" (data) from the "How" (methodology) while keeping them accessible on a single page for comprehensive understanding. -->
+
+<!-- Visualization & Content Choices: 
+     - KPIs (Text Cards): Goal: Inform. Shows top-level metrics (Total students, estimated attrition) instantly.
+     - Doughnut Chart (Chart.js): Goal: Compare Proportions. Shows the distribution ratio between Year 1, 2, 3, and 4. Best for understanding the makeup of the student body as parts of a whole (100%).
+     - Bar Chart (Chart.js): Goal: Compare Absolute Values/Trends. Shows the exact student count drop-off year over year, making the attrition visually impactful.
+     - Interactive Accordion (HTML/JS): Goal: Organize. Used for the Research Plan to chunk methodological steps into digestible pieces, preventing text overload.
+     Library/Method: Chart.js for data visualization, Vanilla JS for interactivity and rendering. Tailwind for layout.
+-->
+
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. All graphics are Canvas (Chart.js) or HTML/CSS text/emojis. -->
+
+    <!-- Navigation -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl">🏫</span>
+                    <div>
+                        <h1 class="font-bold text-lg text-slate-900 leading-tight">Dự án Nghiên cứu HaUI</h1>
+                        <p class="text-xs text-slate-500 font-medium tracking-wide">ĐẠI HỌC CÔNG NGHIỆP HÀ NỘI</p>
+                    </div>
+                </div>
+                <div class="flex space-x-6">
+                    <button onclick="switchTab('data-tab')" id="btn-data-tab" class="tab-active px-1 py-4 text-sm transition-colors focus:outline-none flex items-center gap-2">
+                        <span>📊</span> Báo cáo Dữ liệu
+                    </button>
+                    <button onclick="switchTab('plan-tab')" id="btn-plan-tab" class="tab-inactive px-1 py-4 text-sm transition-colors focus:outline-none flex items-center gap-2">
+                        <span>📋</span> Kế hoạch Nghiên cứu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- ========================================== -->
+        <!-- TAB 1: DỮ LIỆU ĐÀO TẠO (TRAINING DATA) -->
+        <!-- ========================================== -->
+        <div id="data-tab" class="fade-in block">
+            
+            <section class="mb-10">
+                <h2 class="text-2xl font-bold text-slate-800 mb-3">Tổng quan Quy mô Sinh viên Đào tạo</h2>
+                <p class="text-slate-600 max-w-4xl leading-relaxed">
+                    Phần này cung cấp cái nhìn trực quan về quy mô đào tạo hiện tại của Đại học Công nghiệp Hà Nội. Các số liệu (ước tính) tập trung vào tổng số sinh viên và sự phân bổ tỷ lệ giữa các năm học, giúp nhận diện xu hướng tuyển sinh và tỷ lệ hao hụt sinh viên trong quá trình đào tạo.
+                </p>
+            </section>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-lg bg-sky-100 flex items-center justify-center text-2xl">👥</div>
+                    <div>
+                        <p class="text-sm text-slate-500 font-semibold uppercase tracking-wider mb-1">Tổng Sinh Viên (Ước tính)</p>
+                        <h3 class="text-3xl font-bold text-slate-800" id="kpi-total">--</h3>
+                        <p class="text-xs text-sky-600 mt-2 font-medium">Quy mô đào tạo lớn</p>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-lg bg-rose-100 flex items-center justify-center text-2xl">📉</div>
+                    <div>
+                        <p class="text-sm text-slate-500 font-semibold uppercase tracking-wider mb-1">Tỷ lệ hao hụt (Năm 1 -> 4)</p>
+                        <h3 class="text-3xl font-bold text-slate-800" id="kpi-attrition">--%</h3>
+                        <p class="text-xs text-rose-600 mt-2 font-medium">Bảo lưu, thôi học, chuyển ngành</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 border border-slate-200 shadow-sm flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-lg bg-emerald-100 flex items-center justify-center text-2xl">🏢</div>
+                    <div>
+                        <p class="text-sm text-slate-500 font-semibold uppercase tracking-wider mb-1">Cơ sở Đào tạo</p>
+                        <h3 class="text-3xl font-bold text-slate-800">3</h3>
+                        <p class="text-xs text-emerald-600 mt-2 font-medium">Hà Nội & Hà Nam</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+                
+                <!-- Chart 1: Ratio -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="mb-4">
+                        <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                            <span>🥧</span> Phân bổ Tỷ lệ theo Năm học
+                        </h3>
+                        <p class="text-sm text-slate-500 mt-1">Biểu đồ thể hiện cơ cấu phần trăm sinh viên hiện tại. Sinh viên năm nhất chiếm ưu thế do chỉ tiêu mở rộng.</p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="ratioChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Absolute Numbers -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="mb-4">
+                        <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2">
+                            <span>📊</span> Số lượng Sinh viên Tuyệt đối
+                        </h3>
+                        <p class="text-sm text-slate-500 mt-1">Sự sụt giảm số lượng từ Năm 1 đến Năm 4 phản ánh trực quan sự sàng lọc tự nhiên trong môi trường đại học.</p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="absoluteChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Detailed Data Table -->
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden mb-8">
+                <div class="p-6 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-800">Bảng Dữ Liệu Phân Tích Chi Tiết</h3>
+                        <p class="text-sm text-slate-500 mt-1">Dữ liệu thô ước tính phục vụ cho báo cáo. Nhấp vào các hàng để bôi đậm.</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="text-xs font-semibold text-slate-500 uppercase tracking-wider bg-white">
+                                <th class="p-4 border-b border-slate-200">Nhóm đối tượng</th>
+                                <th class="p-4 border-b border-slate-200 text-right">Số lượng (SV)</th>
+                                <th class="p-4 border-b border-slate-200 text-right">Tỷ trọng (%)</th>
+                                <th class="p-4 border-b border-slate-200">Phân tích & Nhận xét</th>
+                            </tr>
+                        </thead>
+                        <tbody id="data-table-body" class="text-sm text-slate-700">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: KẾ HOẠCH NGHIÊN CỨU (RESEARCH PLAN) -->
+        <!-- ========================================== -->
+        <div id="plan-tab" class="fade-in hidden">
+            
+            <section class="mb-10">
+                <h2 class="text-2xl font-bold text-slate-800 mb-3">Chỉnh sửa & Cập nhật Kế hoạch Nghiên cứu</h2>
+                <p class="text-slate-600 max-w-4xl leading-relaxed">
+                    Để thu thập chính xác "Số lượng sinh viên đang được đào tạo và phân bổ tỷ lệ các năm", nhóm nghiên cứu cần thực hiện theo lộ trình dưới đây. Phương pháp kết hợp giữa nghiên cứu tại bàn (dữ liệu thứ cấp) và khảo sát thực địa. Click vào từng giai đoạn để xem chi tiết nghiệp vụ.
+                </p>
+            </section>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                <!-- Status Sidebar -->
+                <div class="lg:col-span-1">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm sticky top-24">
+                        <h3 class="font-bold text-lg mb-4 text-slate-800">Trạng thái Thực thi</h3>
+                        
+                        <div class="mb-6">
+                            <div class="flex justify-between text-sm mb-2">
+                                <span class="text-slate-600 font-medium">Tiến độ tổng thể</span>
+                                <span class="font-bold text-sky-600">45%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-2.5">
+                                <div class="bg-sky-500 h-2.5 rounded-full" style="width: 45%"></div>
+                            </div>
+                        </div>
+
+                        <ul class="text-sm space-y-4">
+                            <li class="flex items-start gap-3 text-slate-700">
+                                <span class="text-emerald-500 mt-0.5">✅</span> 
+                                <span>Xác định mục tiêu & Phạm vi (<span class="font-semibold">Hoàn thành</span>)</span>
+                            </li>
+                            <li class="flex items-start gap-3 text-slate-700">
+                                <span class="text-emerald-500 mt-0.5">✅</span> 
+                                <span>Thu thập số liệu tuyển sinh 4 năm (<span class="font-semibold">Hoàn thành</span>)</span>
+                            </li>
+                            <li class="flex items-start gap-3 text-sky-700 font-medium bg-sky-50 p-2 rounded -mx-2">
+                                <span class="text-sky-500 mt-0.5 animate-pulse">⏳</span> 
+                                <span>Khảo sát tỷ lệ hao hụt thực tế (<span class="font-semibold">Đang thực hiện</span>)</span>
+                            </li>
+                            <li class="flex items-start gap-3 text-slate-400">
+                                <span class="mt-0.5">⚪</span> 
+                                <span>Tổng hợp & Xây dựng báo cáo cuối (<span class="font-semibold">Chưa bắt đầu</span>)</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Interactive Timeline/Accordion -->
+                <div class="lg:col-span-2 space-y-4">
+                    
+                    <!-- Phase 1 -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <button onclick="toggleAccordion('phase1')" class="w-full p-6 flex justify-between items-center bg-white hover:bg-slate-50 transition-colors focus:outline-none">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-full bg-sky-100 text-sky-700 font-bold flex items-center justify-center">1</div>
+                                <h4 class="font-bold text-lg text-slate-800 text-left">Giai đoạn 1: Thu thập Dữ liệu Thứ cấp (Secondary Data)</h4>
+                            </div>
+                            <span id="icon-phase1" class="text-xl text-slate-400 transform transition-transform duration-300">➕</span>
+                        </button>
+                        <div id="phase1" class="accordion-content bg-slate-50 border-t border-slate-100">
+                            <div class="p-6 text-sm text-slate-600 space-y-3">
+                                <p><strong class="text-slate-800">Mục đích:</strong> Xây dựng bộ khung dữ liệu cơ sở về tổng quy mô (đầu vào).</p>
+                                <ul class="list-disc pl-5 space-y-2">
+                                    <li><span class="font-medium text-slate-800">Phân tích Đề án tuyển sinh:</span> Trích xuất chỉ tiêu tuyển sinh thực tế của HaUI trong 4-5 năm gần nhất (Từ năm N-4 đến năm N). Số liệu này đại diện cho số lượng tối đa của từng khóa.</li>
+                                    <li><span class="font-medium text-slate-800">Báo cáo Ba công khai:</span> Tra cứu Báo cáo thực hiện quy chế công khai của trường hàng năm để lấy con số thống kê tổng sinh viên toàn trường do chính nhà trường công bố.</li>
+                                    <li><span class="font-medium text-slate-800">Truyền thông & Báo chí:</span> Tìm kiếm các bài phát biểu của Ban giám hiệu đầu năm học, thường sẽ công bố tổng số tân sinh viên nhập học thành công.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Phase 2 -->
+                    <div class="bg-white rounded-xl border border-sky-300 shadow-md overflow-hidden relative">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-sky-500"></div>
+                        <button onclick="toggleAccordion('phase2')" class="w-full p-6 flex justify-between items-center bg-white hover:bg-slate-50 transition-colors focus:outline-none">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center shadow">2</div>
+                                <div>
+                                    <h4 class="font-bold text-lg text-slate-800 text-left">Giai đoạn 2: Khảo sát & Xác thực Tỷ lệ (Primary Data)</h4>
+                                    <p class="text-xs text-sky-600 font-medium text-left mt-1">Giai đoạn trọng tâm đang thực hiện</p>
+                                </div>
+                            </div>
+                            <span id="icon-phase2" class="text-xl text-slate-400 transform transition-transform duration-300 rotate-45">✖</span>
+                        </button>
+                        <!-- Expanded by default -->
+                        <div id="phase2" class="accordion-content expanded bg-slate-50 border-t border-slate-100">
+                            <div class="p-6 text-sm text-slate-600 space-y-4">
+                                <p><strong class="text-slate-800">Mục đích:</strong> Xác định tỷ lệ "rơi rụng" (attrition rate) để tính ra số lượng thực tế sinh viên năm 2, 3, 4 đang học, thay vì chỉ dùng số đầu vào.</p>
+                                
+                                <div class="bg-white p-4 rounded border border-slate-200">
+                                    <h5 class="font-semibold text-slate-800 mb-2">Phương pháp triển khai:</h5>
+                                    <ol class="list-decimal pl-5 space-y-2">
+                                        <li><strong>Phỏng vấn sâu (IDI):</strong> Cố gắng liên hệ ẩn danh hoặc qua quan hệ với cán bộ Phòng Đào tạo / Công tác sinh viên để xin ước lượng về tỷ lệ bảo lưu/thôi học trung bình mỗi năm.</li>
+                                        <li><strong>Khảo sát mẫu ngẫu nhiên:</strong> Tạo Google Form gửi vào các hội nhóm sinh viên HaUI (VD: "Cộng đồng sinh viên HaUI", "Góc học tập HaUI"). 
+                                            <br><em class="text-xs text-slate-500 mt-1 block">Mục tiêu: Đạt 500+ mẫu phản hồi về tình trạng học tập (Đúng tiến độ, nợ môn, học lại).</em>
+                                        </li>
+                                        <li><strong>Phân tích dữ liệu lịch học:</strong> (Nếu khả thi) Thu thập ngẫu nhiên thời khóa biểu của các học phần đại cương/chuyên ngành để ước tính sĩ số lớp thực tế so với sĩ số ban đầu.</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Phase 3 -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                        <button onclick="toggleAccordion('phase3')" class="w-full p-6 flex justify-between items-center bg-white hover:bg-slate-50 transition-colors focus:outline-none">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center">3</div>
+                                <h4 class="font-bold text-lg text-slate-800 text-left">Giai đoạn 3: Phân tích & Trực quan hóa</h4>
+                            </div>
+                            <span id="icon-phase3" class="text-xl text-slate-400 transform transition-transform duration-300">➕</span>
+                        </button>
+                        <div id="phase3" class="accordion-content bg-slate-50 border-t border-slate-100">
+                            <div class="p-6 text-sm text-slate-600 space-y-3">
+                                <p><strong class="text-slate-800">Mục đích:</strong> Chuyển đổi dữ liệu thu thập thành báo cáo thông tin (Information).</p>
+                                <ul class="list-disc pl-5 space-y-2">
+                                    <li>Làm sạch dữ liệu khảo sát, loại bỏ các phản hồi không hợp lệ.</li>
+                                    <li>Xây dựng mô hình toán học đơn giản: <code class="bg-slate-200 px-1 rounded text-rose-600">SV Năm N = Chỉ tiêu đầu vào N - (% Hao hụt * Thời gian)</code>.</li>
+                                    <li>Tạo báo cáo chi tiết và cập nhật dữ liệu chính thức vào hệ thống Dashboard này để trình bày kết quả.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        /**
+         * APPLICATION STATE & DATA
+         * Simulating the compiled data from the "Research Plan"
+         */
+        const hauiStudentData = [
+            { 
+                id: "yr1", 
+                label: "Sinh viên Năm 1", 
+                count: 10800, 
+                ratio: 31.8, 
+                color: "#0ea5e9", // Sky 500
+                note: "Nhóm lớn nhất. Chỉ tiêu tuyển sinh mở rộng liên tục trong những năm gần đây. Tỷ lệ nhập học cao." 
+            },
+            { 
+                id: "yr2", 
+                label: "Sinh viên Năm 2", 
+                count: 8900, 
+                ratio: 26.2, 
+                color: "#38bdf8", // Sky 400
+                note: "Đã xảy ra hao hụt đợt 1 (chuyển trường, thi lại ĐH khác). Bắt đầu học các môn cơ sở ngành." 
+            },
+            { 
+                id: "yr3", 
+                label: "Sinh viên Năm 3", 
+                count: 7600, 
+                ratio: 22.4, 
+                color: "#7dd3fc", // Sky 300
+                note: "Hao hụt đợt 2 do nợ môn tích lũy, cảnh báo học vụ. Đi sâu vào chuyên ngành hẹp." 
+            },
+            { 
+                id: "yr4", 
+                label: "Sinh viên Năm cuối (4+)", 
+                count: 6700, 
+                ratio: 19.6, 
+                color: "#bae6fd", // Sky 200
+                note: "Bao gồm SV năm 4 đúng tiến độ và SV kéo dài thời gian đào tạo (chậm đồ án, nợ chuẩn đầu ra)." 
+            }
+        ];
+
+        // Global Chart instances to allow for updates/destruction
+        let ratioChartInst = null;
+        let absoluteChartInst = null;
+
+        /**
+         * INITIALIZATION
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            calculateAndSetKPIs();
+            renderTable();
+            initCharts();
+        });
+
+        /**
+         * LOGIC: Calculation & DOM Updates
+         */
+        function calculateAndSetKPIs() {
+            const totalStudents = hauiStudentData.reduce((sum, item) => sum + item.count, 0);
+            document.getElementById('kpi-total').innerText = totalStudents.toLocaleString('vi-VN');
+
+            // Calculate attrition from Year 1 to Year 4
+            const yr1Count = hauiStudentData.find(d => d.id === 'yr1').count;
+            const yr4Count = hauiStudentData.find(d => d.id === 'yr4').count;
+            const attritionRate = (((yr1Count - yr4Count) / yr1Count) * 100).toFixed(1);
+            document.getElementById('kpi-attrition').innerText = `~${attritionRate}%`;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('data-table-body');
+            tbody.innerHTML = ''; // Clear
+
+            hauiStudentData.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-slate-100 hover:bg-sky-50 transition-colors cursor-pointer group";
+                
+                // Add click interaction to highlight row
+                tr.onclick = function() {
+                    // Remove highlight from all
+                    document.querySelectorAll('#data-table-body tr').forEach(el => el.classList.remove('bg-sky-100', 'border-sky-300'));
+                    // Add highlight to clicked
+                    this.classList.add('bg-sky-100', 'border-sky-300');
+                };
+
+                tr.innerHTML = `
+                    <td class="p-4 font-medium text-slate-800 flex items-center gap-2">
+                        <span class="inline-block w-3 h-3 rounded-full" style="background-color: ${row.color}"></span>
+                        ${row.label}
+                    </td>
+                    <td class="p-4 text-right font-medium">${row.count.toLocaleString('vi-VN')}</td>
+                    <td class="p-4 text-right font-bold text-sky-700 group-hover:text-sky-900">${row.ratio}%</td>
+                    <td class="p-4 text-slate-500 text-sm leading-snug">${row.note}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        /**
+         * LOGIC: Chart.js Implementation
+         */
+        function initCharts() {
+            const labels = hauiStudentData.map(d => d.label);
+            const counts = hauiStudentData.map(d => d.count);
+            const ratios = hauiStudentData.map(d => d.ratio);
+            const bgColors = hauiStudentData.map(d => d.color);
+
+            // Common global options for aesthetics
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = '#64748b'; // Slate 500
+
+            const tooltipConfig = {
+                backgroundColor: 'rgba(15, 23, 42, 0.9)', // Slate 900
+                titleFont: { size: 14, weight: 'bold' },
+                bodyFont: { size: 13 },
+                padding: 12,
+                cornerRadius: 8,
+                displayColors: true
+            };
+
+            // 1. Doughnut Chart (Ratio)
+            const ctxRatio = document.getElementById('ratioChart').getContext('2d');
+            ratioChartInst = new Chart(ctxRatio, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: ratios,
+                        backgroundColor: bgColors,
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '60%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { boxWidth: 12, padding: 15 }
+                        },
+                        tooltip: {
+                            ...tooltipConfig,
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.label}: ${context.raw}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 2. Bar Chart (Absolute Numbers)
+            const ctxAbsolute = document.getElementById('absoluteChart').getContext('2d');
+            absoluteChartInst = new Chart(ctxAbsolute, {
+                type: 'bar',
+                data: {
+                    labels: labels.map(l => {
+                        // Wrapping logic for long labels (though these are short, implementing as requested)
+                        return l.length > 16 ? l.match(/.{1,16}(\s|$)/g) : l; 
+                    }),
+                    datasets: [{
+                        label: 'Số lượng Sinh viên',
+                        data: counts,
+                        backgroundColor: '#0284c7', // Sky 600
+                        borderRadius: 6,
+                        barPercentage: 0.6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#f1f5f9', // Slate 100
+                                drawBorder: false
+                            },
+                            ticks: {
+                                callback: function(value) { return value.toLocaleString('vi-VN'); }
+                            }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }, // Hide legend as x-axis labels are sufficient
+                        tooltip: {
+                            ...tooltipConfig,
+                            callbacks: {
+                                label: function(context) {
+                                    return ` Số lượng: ${context.raw.toLocaleString('vi-VN')} SV`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * LOGIC: Functional Navigation & Interactions
+         */
+        function switchTab(tabId) {
+            const dataTab = document.getElementById('data-tab');
+            const planTab = document.getElementById('plan-tab');
+            const btnData = document.getElementById('btn-data-tab');
+            const btnPlan = document.getElementById('btn-plan-tab');
+
+            if (tabId === 'data-tab') {
+                dataTab.classList.remove('hidden');
+                planTab.classList.add('hidden');
+                
+                btnData.className = "tab-active px-1 py-4 text-sm transition-colors focus:outline-none flex items-center gap-2";
+                btnPlan.className = "tab-inactive px-1 py-4 text-sm transition-colors focus:outline-none flex items-center gap-2";
+            } else {
+                planTab.classList.remove('hidden');
+                dataTab.classList.add('hidden');
+                
+                btnPlan.className = "tab-active px-1 py-4 text-sm transition-colors focus:outline-none flex items-center gap-2";
+                btnData.className = "tab-inactive px-1 py-4 text-sm transition-colors focus:outline-none flex items-center gap-2";
+            }
+        }
+
+        function toggleAccordion(phaseId) {
+            const content = document.getElementById(phaseId);
+            const icon = document.getElementById(`icon-${phaseId}`);
+            
+            const isExpanded = content.classList.contains('expanded');
+            
+            if (isExpanded) {
+                content.classList.remove('expanded');
+                icon.innerText = "➕";
+                icon.classList.remove('rotate-45');
+            } else {
+                content.classList.add('expanded');
+                icon.innerText = "✖";
+                // Add rotation class for cool cross effect if it was a plus
+                icon.classList.add('rotate-45');
+            }
+        }
+    </script>
+</body>
+</html>
